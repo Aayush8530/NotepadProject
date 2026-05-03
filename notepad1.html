@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drawing Notepad</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial;
+    background: #f4f4f4;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 10px;
+    background: #ac9797;
+    color: white;
+    align-items: center;
+  }
+
+  header button, header input {
+    padding: 6px;
+    border-radius: 5px;
+    border: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* 🎨 Color circles */
+  #colorPalette {
+    display: flex;
+    gap: 8px;
+  }
+
+  .color {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid white;
+    transition: transform 0.2s, border 0.2s;
+  }
+
+  .color:hover {
+    transform: scale(1.2);
+  }
+
+  .color.active {
+    border: 3px solid #fff;
+    box-shadow: 0 0 6px #fff;
+  }
+
+  canvas {
+    display: block;
+    background: white;
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div> <button> Aayush Notepad</button></div>
+  🎨 Colors:
+  <div id="colorPalette">
+    <div class="color active" data-color="#000000" style="background:#000;"></div>
+    <div class="color" data-color="#ff0000" style="background:red;"></div>
+    <div class="color" data-color="#00ff00" style="background:lime;"></div>
+    <div class="color" data-color="#0000ff" style="background:blue;"></div>
+    <div class="color" data-color="#ffff00" style="background:yellow;"></div>
+    <div class="color" data-color="#ff00ff" style="background:magenta;"></div>
+    <div class="color" data-color="#00ffff" style="background:cyan;"></div>
+  </div>
+
+  📏 Stroke:
+  <input type="range" id="size" min="1" max="30" value="3">
+
+  <button id="pen">✏️ Pen</button>
+  <button id="eraser">🧽 Eraser</button>
+  <button id="clear">🗑 Clear</button>
+</header>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+// Resize canvas
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - document.querySelector("header").offsetHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// Drawing state
+let drawing = false;
+let color = "#000";
+let size = 3;
+let erasing = false;
+
+// Get position
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.touches ? e.touches[0].clientX : e.clientX) - rect.left,
+    y: (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
+  };
+}
+
+// Drawing functions
+function start(e) {
+  drawing = true;
+  const pos = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y);
+}
+
+function draw(e) {
+  if (!drawing) return;
+
+  const pos = getPos(e);
+
+  ctx.lineWidth = size;
+  ctx.lineCap = "round";
+
+  if (erasing) {
+    ctx.globalCompositeOperation = "destination-out";
+  } else {
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = color;
+  }
+
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+}
+
+function stop() {
+  drawing = false;
+  ctx.beginPath();
+}
+
+// Mouse events
+canvas.addEventListener("mousedown", start);
+canvas.addEventListener("mousemove", draw);
+canvas.addEventListener("mouseup", stop);
+canvas.addEventListener("mouseout", stop);
+
+// Touch events
+canvas.addEventListener("touchstart", start);
+canvas.addEventListener("touchmove", draw);
+canvas.addEventListener("touchend", stop);
+
+// 🎨 Color selection
+const colors = document.querySelectorAll(".color");
+
+colors.forEach(c => {
+  c.addEventListener("click", () => {
+    colors.forEach(el => el.classList.remove("active"));
+    c.classList.add("active");
+
+    color = c.getAttribute("data-color");
+    erasing = false;
+  });
+});
+
+// Controls
+document.getElementById("size").oninput = e => {
+  size = e.target.value;
+};
+
+document.getElementById("pen").onclick = () => {
+  erasing = false;
+};
+
+document.getElementById("eraser").onclick = () => {
+  erasing = true;
+};
+
+document.getElementById("clear").onclick = () => {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+};
+</script>
+
+</body>
+</html>
